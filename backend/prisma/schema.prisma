@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  username              String    @unique
+  passwordHash          String
+  quantumKnowledgeLevel Int       @default(1)
+  researchInterests     String[]
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  lastActive           DateTime?
+  simulationQuota      Int       @default(100)
+
+  // Relations
+  circuits             QuantumCircuit[]
+  simulations         QuantumSimulation[]
+  collaborations      CollaborationProject[]
+  learningProgress    LearningProgress[]
+  
+  @@map("users")
+}
+
+model QuantumCircuit {
+  id              String   @id @default(cuid())
+  userId          String
+  circuitName     String
+  circuitData     Json     // Stores quantum gates and configuration
+  qubitCount      Int
+  gateCount       Int
+  complexityScore Float
+  isPublic        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user        User                @relation(fields: [userId], references: [id])
+  simulations QuantumSimulation[]
+  
+  @@map("quantum_circuits")
+}
+
+model QuantumSimulation {
+  id                  String   @id @default(cuid())
+  circuitId           String
+  simulationParameters Json
+  executionTimeMs     Int
+  resultData          Json
+  successProbability  Float
+  createdAt          DateTime @default(now())
+
+  // Relations
+  circuit QuantumCircuit @relation(fields: [circuitId], references: [id])
+  
+  @@map("quantum_simulations")
+}
+
+model LearningProgress {
+  id                   String   @id @default(cuid())
+  userId               String
+  currentModule        String
+  completedLessons     String[]
+  progressPercentage   Float    @default(0)
+  lastUpdated         DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+  
+  @@map("learning_progress")
+}
+
+model CollaborationProject {
+  id           String   @id @default(cuid())
+  projectName  String
+  description  String
+  teamMembers  String[]
+  sharedCircuits String[]
+  researchGoals String[]
+  status       String   @default("active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  users User[]
+  
+  @@map("collaboration_projects")
+}
